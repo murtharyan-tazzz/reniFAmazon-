@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "SavedSearch": {
+      "title": "SavedSearch",
+      "description": "AI-generated Amazon product research query and strategy brief.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "query": { "type": "string", "description": "Original user product query or pasted link." },
+        "summary": { "type": "string", "description": "AI research overview and buying strategy." },
+        "priceGuidance": { "type": "string", "description": "Estimated sweet-spot price range." },
+        "recommendedQueries": { "type": "array", "description": "Optimized Amazon search strings." },
+        "keySpecs": { "type": "array", "description": "Specs and criteria to check." },
+        "redFlags": { "type": "array", "description": "Common pitfalls or low-quality signals." },
+        "museBrief": { "type": "string", "description": "Formatted handoff briefing for Muse personal assistant." },
+        "sharedWithMuse": { "type": "boolean", "description": "Whether this search has been shared with Muse." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "query", "summary", "priceGuidance", "recommendedQueries", "keySpecs", "redFlags", "museBrief", "sharedWithMuse", "createdAt", "updatedAt"]
+    },
+    "SavedProduct": {
+      "title": "SavedProduct",
+      "description": "Analyzed Amazon product captured via web browser, app share sheet, screenshot, or AI search.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Product title." },
+        "brand": { "type": "string", "description": "Product brand or manufacturer." },
+        "asin": { "type": "string", "description": "Amazon ASIN if detected." },
+        "url": { "type": "string", "description": "Canonical Amazon product or search URL." },
+        "priceText": { "type": "string", "description": "Detected price label." },
+        "ratingText": { "type": "string", "description": "Detected customer rating summary." },
+        "category": { "type": "string", "description": "Product category." },
+        "source": { "type": "string", "enum": ["WEB_CAPTURE", "APP_SHARE", "SCREENSHOT_AI", "AI_SEARCH"], "description": "How the product entered MuseCart." },
+        "verdict": { "type": "string", "description": "AI verdict and buying recommendation." },
+        "bestFor": { "type": "string", "description": "Ideal shopper or use case." },
+        "pros": { "type": "array", "description": "Top strengths." },
+        "cons": { "type": "array", "description": "Watch-outs or trade-offs." },
+        "museBrief": { "type": "string", "description": "Structured brief ready for Muse personal assistant." },
+        "userNote": { "type": "string", "description": "Optional personal note." },
+        "targetPrice": { "type": "string", "description": "Optional user target price alert note." },
+        "sharedWithMuse": { "type": "boolean", "description": "Whether handed off to Muse." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "brand", "asin", "url", "priceText", "ratingText", "category", "source", "verdict", "bestFor", "pros", "cons", "museBrief", "userNote", "targetPrice", "sharedWithMuse", "createdAt", "updatedAt"]
+    },
+    "MuseHandoff": {
+      "title": "MuseHandoff",
+      "description": "Record of structured shopping data shared with Muse personal assistant.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Short label for the handoff packet." },
+        "format": { "type": "string", "enum": ["BRIEFING", "COMPACT", "JSON"], "description": "Payload format." },
+        "channel": { "type": "string", "enum": ["SHARE_SHEET", "CLIPBOARD", "DEEP_LINK", "WEBHOOK"], "description": "Delivery mechanism used." },
+        "summary": { "type": "string", "description": "Human-readable preview." },
+        "payload": { "type": "string", "description": "Complete handoff payload text." },
+        "itemCount": { "type": "integer", "description": "Number of products or queries included." },
+        "status": { "type": "string", "enum": ["SENT", "COPIED", "DELIVERED", "FAILED"], "description": "Outcome of the handoff attempt." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "format", "channel", "summary", "payload", "itemCount", "status", "createdAt"]
+    },
+    "MuseSettings": {
+      "title": "MuseSettings",
+      "description": "User preferences for Amazon marketplace and Muse assistant handoff.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "preferredFormat": { "type": "string", "enum": ["BRIEFING", "COMPACT", "JSON"], "description": "Default format for Muse packets." },
+        "deepLinkTemplate": { "type": "string", "description": "Optional deep-link template with {payload} placeholder." },
+        "webhookUrl": { "type": "string", "description": "Optional HTTPS webhook endpoint for Muse assistant." },
+        "marketplace": { "type": "string", "description": "Preferred Amazon domain." },
+        "autoCopyOnShare": { "type": "boolean", "description": "Automatically copy payload when handing off." },
+        "includePriceWatch": { "type": "boolean", "description": "Include target price guidance in handoff packets." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "preferredFormat", "deepLinkTemplate", "webhookUrl", "marketplace", "autoCopyOnShare", "includePriceWatch", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/searches/{searchId}": {
+      "schema": { "$ref": "#/entities/SavedSearch" },
+      "description": "User-owned saved AI product research sessions."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/SavedProduct" },
+      "description": "User-owned captured Amazon products and AI analyses."
+    },
+    "/users/{userId}/handoffs/{handoffId}": {
+      "schema": { "$ref": "#/entities/MuseHandoff" },
+      "description": "User-owned history of packets shared with Muse personal assistant."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/MuseSettings" },
+      "description": "User-owned Muse integration and marketplace preferences."
+    }
+  }
+}

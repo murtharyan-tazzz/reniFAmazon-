@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-musecart-cbb4fa09-a208-45cb-9109-2c0f4e34e811</string>
+    <string name="recaptcha_site_key" translatable="false">6Lfg-kwuAAAAAJzg53jC1UubBLmgqMWnPelEXsOJ</string>
+</resources>

@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">MuseCart</string>
+    <string name="tagline">AI shopping research bridged to Muse</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_browser">Amazon</string>
+    <string name="nav_vault">Vault</string>
+    <string name="nav_muse">Muse</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="analyze_page_ai">Analyze Page with AI</string>
+    <string name="send_to_muse">Send to Muse</string>
+    <string name="save_to_vault">Save to Vault</string>
+    <string name="open_in_amazon">Open in Amazon</string>
+    <string name="compare_selected">Compare with AI</string>
+    <string name="share_sheet_title">Share with Muse Assistant</string>
+    <string name="copied_to_clipboard">Copied packet for Muse</string>
+    <string name="sign_out">Sign out</string>
+</resources>

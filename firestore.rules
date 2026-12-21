@@ -1,0 +1,209 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringList(value, maxSize) {
+      return value is list && value.size() <= maxSize && (value.size() == 0 || value[0] is string);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidSavedSearch(data, userId) {
+      return data.userId == userId &&
+             data.query is string && data.query.size() >= 1 && data.query.size() <= 500 &&
+             data.summary is string && data.summary.size() <= 4000 &&
+             data.priceGuidance is string && data.priceGuidance.size() <= 500 &&
+             isStringList(data.recommendedQueries, 8) &&
+             isStringList(data.keySpecs, 10) &&
+             isStringList(data.redFlags, 8) &&
+             data.museBrief is string && data.museBrief.size() <= 6000 &&
+             data.sharedWithMuse is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedProduct(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 400 &&
+             data.brand is string && data.brand.size() <= 200 &&
+             data.asin is string && data.asin.size() <= 32 &&
+             data.url is string && data.url.size() <= 1000 &&
+             data.priceText is string && data.priceText.size() <= 100 &&
+             data.ratingText is string && data.ratingText.size() <= 100 &&
+             data.category is string && data.category.size() <= 120 &&
+             data.source in ['WEB_CAPTURE', 'APP_SHARE', 'SCREENSHOT_AI', 'AI_SEARCH'] &&
+             data.verdict is string && data.verdict.size() <= 2000 &&
+             data.bestFor is string && data.bestFor.size() <= 400 &&
+             isStringList(data.pros, 8) &&
+             isStringList(data.cons, 8) &&
+             data.museBrief is string && data.museBrief.size() <= 6000 &&
+             data.userNote is string && data.userNote.size() <= 1000 &&
+             data.targetPrice is string && data.targetPrice.size() <= 60 &&
+             data.sharedWithMuse is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMuseHandoff(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+             data.format in ['BRIEFING', 'COMPACT', 'JSON'] &&
+             data.channel in ['SHARE_SHEET', 'CLIPBOARD', 'DEEP_LINK', 'WEBHOOK'] &&
+             data.summary is string && data.summary.size() <= 2000 &&
+             data.payload is string && data.payload.size() >= 1 && data.payload.size() <= 12000 &&
+             data.itemCount is int && data.itemCount >= 0 && data.itemCount <= 50 &&
+             data.status in ['SENT', 'COPIED', 'DELIVERED', 'FAILED'] &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidMuseSettings(data, userId) {
+      return data.userId == userId &&
+             data.preferredFormat in ['BRIEFING', 'COMPACT', 'JSON'] &&
+             data.deepLinkTemplate is string && data.deepLinkTemplate.size() <= 500 &&
+             data.webhookUrl is string && data.webhookUrl.size() <= 500 &&
+             data.marketplace is string && data.marketplace.size() >= 1 && data.marketplace.size() <= 60 &&
+             data.autoCopyOnShare is bool &&
+             data.includePriceWatch is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/searches/{searchId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(searchId);
+      allow create: if isOwner(userId) &&
+                       isValidId(searchId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'query', 'summary', 'priceGuidance',
+                         'recommendedQueries', 'keySpecs', 'redFlags',
+                         'museBrief', 'sharedWithMuse', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'query', 'summary', 'priceGuidance',
+                         'recommendedQueries', 'keySpecs', 'redFlags',
+                         'museBrief', 'sharedWithMuse', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSavedSearch(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(searchId) &&
+                       isValidSavedSearch(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'sharedWithMuse', 'museBrief', 'summary', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(searchId);
+    }
+
+    match /users/{userId}/products/{productId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(productId);
+      allow create: if isOwner(userId) &&
+                       isValidId(productId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'brand', 'asin', 'url',
+                         'priceText', 'ratingText', 'category', 'source',
+                         'verdict', 'bestFor', 'pros', 'cons', 'museBrief',
+                         'userNote', 'targetPrice', 'sharedWithMuse',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'brand', 'asin', 'url',
+                         'priceText', 'ratingText', 'category', 'source',
+                         'verdict', 'bestFor', 'pros', 'cons', 'museBrief',
+                         'userNote', 'targetPrice', 'sharedWithMuse',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSavedProduct(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(productId) &&
+                       isValidSavedProduct(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'userNote', 'targetPrice', 'sharedWithMuse',
+                         'priceText', 'museBrief', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(productId);
+    }
+
+    match /users/{userId}/handoffs/{handoffId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(handoffId);
+      allow create: if isOwner(userId) &&
+                       isValidId(handoffId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'format', 'channel', 'summary',
+                         'payload', 'itemCount', 'status', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'format', 'channel', 'summary',
+                         'payload', 'itemCount', 'status', 'createdAt'
+                       ]) &&
+                       isValidMuseHandoff(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(handoffId) &&
+                       isValidMuseHandoff(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isOwner(userId) && isValidId(handoffId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(settingId);
+      allow create: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'preferredFormat', 'deepLinkTemplate',
+                         'webhookUrl', 'marketplace', 'autoCopyOnShare',
+                         'includePriceWatch', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'preferredFormat', 'deepLinkTemplate',
+                         'webhookUrl', 'marketplace', 'autoCopyOnShare',
+                         'includePriceWatch', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidMuseSettings(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       isValidMuseSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'preferredFormat', 'deepLinkTemplate', 'webhookUrl',
+                         'marketplace', 'autoCopyOnShare', 'includePriceWatch',
+                         'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+  }
+}

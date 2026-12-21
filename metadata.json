@@ -1,0 +1,6 @@
+{
+  "name": "MuseCart",
+  "description": "AI-powered Amazon app & web product search assistant with seamless handoff to Muse personal assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
